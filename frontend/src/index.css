@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  font-family: Inter, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: Inter, sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img {
+  max-width: 100%;
+}
+
+*:focus-visible {
+  outline: 2px solid #c9a227;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #c9a227;
+  color: #1a1d1c;
+}
+
+.dark body {
+  background: #1a1d1c;
+  color: #f4ecd8;
+}
+
+.arabic {
+  font-family: "Amiri Quran", serif;
+  direction: rtl;
+  line-height: 2.3;
+}
+
+.word {
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 0 4px;
+  transition: background 0.15s ease;
+}
+
+.word:hover {
+  background: rgba(201, 162, 39, 0.2);
+}
+
+.word.sel {
+  background: #c9a227;
+  color: #1a1d1c;
+}
+
+.word.play {
+  background: #047857;
+  color: #fff;
+}
+
+tajweed.ham_wasl,
+tajweed.slnt,
+tajweed.laam_shamsiyah {
+  color: #9ca3af;
+}
+
+tajweed.madda_normal {
+  color: #d97706;
+}
+
+tajweed.madda_permissible {
+  color: #f59e0b;
+}
+
+tajweed.madda_necessary {
+  color: #b45309;
+}
+
+tajweed.madda_obligatory {
+  color: #92400e;
+}
+
+tajweed.qalaqah {
+  color: #2563eb;
+}
+
+tajweed.ikhfa_shafawi,
+tajweed.ikhfa {
+  color: #dc2626;
+}
+
+tajweed.iqlab {
+  color: #7c3aed;
+}
+
+tajweed.idgham_shafawi,
+tajweed.idgham_ghunnah,
+tajweed.idgham_wo_ghunnah,
+tajweed.idgham_mutajanisayn,
+tajweed.idgham_mutaqaribayn {
+  color: #16a34a;
+}
+
+tajweed.ghunnah {
+  color: #db2777;
+}
+
+.loading-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(201, 162, 39, 0.25);
+  border-top-color: #c9a227;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
