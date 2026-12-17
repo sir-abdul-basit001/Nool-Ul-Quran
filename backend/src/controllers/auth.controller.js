@@ -6,10 +6,7 @@ import { sanitizeUser } from "../utils/sanitize.js"
 import { setAuthCookie, clearAuthCookie } from "../utils/cookies.js"
 import { createAuthToken } from "../services/auth.service.js"
 import { generateToken, hashToken } from "../services/token.service.js"
-import {
-  sendVerificationEmail,
-  sendPasswordResetEmail,
-} from "../services/email.service.js"
+import { sendPasswordResetEmail } from "../services/email.service.js"
 
 export const register = asyncHandler(async (req, res) => {
   const { name, username, email, password } = req.validated.body
@@ -23,31 +20,22 @@ export const register = asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 12)
-  const rawToken = generateToken()
 
   const user = await User.create({
     name,
     username,
     email,
     passwordHash,
-    verifyToken: hashToken(rawToken),
     emailVerified: false,
   })
 
-  try {
-    await sendVerificationEmail(user, rawToken)
-  } catch (error) {
-    await User.findByIdAndDelete(user._id)
+  const token = createAuthToken(user._id)
 
-    throw new ApiError(
-      503,
-      "Account could not be created because the verification email failed to send.",
-    )
-  }
+  setAuthCookie(res, token)
 
   res.status(201).json({
     success: true,
-    message: "Account created. Please verify your email before logging in.",
+    message: "Account created successfully.",
     user: sanitizeUser(user),
   })
 })
@@ -63,12 +51,6 @@ export const login = asyncHandler(async (req, res) => {
 
   if (user.disabled) {
     throw new ApiError(403, "Your account has been disabled.")
-  }
-
-  if (!user.emailVerified) {
-    throw new ApiError(403, "Please verify your email before logging in.", {
-      emailVerified: false,
-    })
   }
 
   const token = createAuthToken(user._id)
@@ -95,58 +77,6 @@ export const getMe = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     user: sanitizeUser(req.user),
-  })
-})
-
-export const verifyEmail = asyncHandler(async (req, res) => {
-  const { token } = req.validated.body
-
-  const hashedToken = hashToken(token)
-
-  const user = await User.findOne({
-    verifyToken: hashedToken,
-  }).select("+verifyToken")
-
-  if (!user) {
-    throw new ApiError(400, "Verification link is invalid or has expired.")
-  }
-
-  user.emailVerified = true
-  user.verifyToken = undefined
-
-  await user.save()
-
-  res.json({
-    success: true,
-    message: "Email verified successfully. You can now log in.",
-  })
-})
-
-export const resendVerification = asyncHandler(async (req, res) => {
-  const email = req.validated.body.email.trim().toLowerCase()
-
-  const user = await User.findOne({ email }).select("+verifyToken")
-
-  // Use the same response whether or not the account exists.
-  if (!user || user.disabled || user.emailVerified) {
-    return res.json({
-      success: true,
-      message:
-        "If an unverified account exists with that email, a verification link has been sent.",
-    })
-  }
-
-  const rawToken = generateToken()
-
-  user.verifyToken = hashToken(rawToken)
-  await user.save()
-
-  await sendVerificationEmail(user, rawToken)
-
-  res.json({
-    success: true,
-    message:
-      "If an unverified account exists with that email, a verification link has been sent.",
   })
 })
 
@@ -190,6 +120,8 @@ export const resetPassword = asyncHandler(async (req, res) => {
   user.resetExpires = undefined
 
   await user.save()
+
+  clearAuthCookie(res)
 
   res.json({
     success: true,

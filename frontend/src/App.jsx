@@ -5,7 +5,7 @@ import { Routes, Route, Navigate, NavLink } from "react-router-dom"
 import axios from "axios"
 import { motion, MotionConfig } from "framer-motion"
 import { LogOut } from "lucide-react"
-import VerifyEmail from "./pages/VerifyEmail.jsx"
+
 import Auth from "./pages/Auth.jsx"
 import Forgot, { Reset } from "./pages/Recover.jsx"
 import Landing from "./pages/Landing.jsx"
@@ -57,23 +57,30 @@ export default function App() {
 
   const fired = useRef("")
 
-  // Initialize authentication session.
   useEffect(() => {
     let active = true
 
     const initializeAuth = async () => {
       try {
-        const response = await axios.get("/auth/me")
+        const response = await axios.get("/auth/me", {
+          withCredentials: true,
+        })
 
         if (!active) return
 
         const authenticatedUser = response.data?.user ?? response.data ?? null
 
         setUser(authenticatedUser)
-      } catch {
-        if (active) {
+      } catch (error) {
+        if (!active) return
+
+        if (error.response?.status === 401) {
           setUser(null)
+          return
         }
+
+        console.error("Authentication initialization failed:", error)
+        setUser(null)
       }
     }
 
@@ -84,14 +91,12 @@ export default function App() {
     }
   }, [])
 
-  // Apply saved theme.
   useEffect(() => {
     const isDark = user?.settings?.theme === "dark"
 
     document.documentElement.classList.toggle("dark", isDark)
   }, [user?.settings?.theme])
 
-  // Load announcements.
   useEffect(() => {
     let active = true
 
@@ -102,7 +107,9 @@ export default function App() {
 
     const loadAnnouncements = async () => {
       try {
-        const response = await axios.get("/announcements")
+        const response = await axios.get("/announcements", {
+          withCredentials: true,
+        })
 
         if (!active) return
 
@@ -111,8 +118,9 @@ export default function App() {
           : (response.data?.announcements ?? [])
 
         setNews(announcements)
-      } catch {
+      } catch (error) {
         if (active) {
+          console.error("Announcements loading failed:", error)
           setNews([])
         }
       }
@@ -125,7 +133,6 @@ export default function App() {
     }
   }, [user?._id])
 
-  // Daily reading reminder.
   useEffect(() => {
     const settings = user?.settings
 
@@ -139,7 +146,6 @@ export default function App() {
       if (Notification.permission !== "granted") return
 
       const now = new Date()
-
       const currentTime = now.toTimeString().slice(0, 5)
 
       const reminderKey = now.toDateString() + currentTime
@@ -172,27 +178,19 @@ export default function App() {
     setLoggingOut(true)
 
     try {
-      await axios.post("/auth/logout")
+      await axios.post(
+        "/auth/logout",
+        {},
+        {
+          withCredentials: true,
+        },
+      )
     } catch (error) {
       console.error("Logout request failed:", error)
     } finally {
       setUser(null)
       setNews([])
       setLoggingOut(false)
-    }
-  }
-  const resendVerification = async (email) => {
-    try {
-      await axios.post("/auth/resend-verification", { email })
-
-      window.alert(
-        "If an unverified account exists, a verification link has been sent.",
-      )
-    } catch (error) {
-      window.alert(
-        error.response?.data?.message ||
-          "Unable to send verification email. Please try again.",
-      )
     }
   }
 
@@ -220,12 +218,12 @@ export default function App() {
       isActive ? "bg-gold text-charcoal font-semibold" : "hover:bg-white/10",
     ].join(" ")
 
-  // Wait until the session check finishes.
   if (user === undefined) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-ivory dark:bg-charcoal">
         <div className="text-center">
           <div className="loading-spinner mx-auto mb-4" />
+
           <p className="text-emerald-900 dark:text-cream">
             Loading Noor ul Quran...
           </p>
@@ -272,22 +270,10 @@ export default function App() {
                 ].join(" ")}
               >
                 <LogOut size={16} />
+
                 {loggingOut ? "Logging out..." : "Logout"}
               </button>
             </nav>
-          )}
-
-          {user && !user.emailVerified && (
-            <div className="bg-gold/30 text-sm p-3 text-center">
-              Please verify your email address.
-              <button
-                type="button"
-                className="underline ml-2 font-semibold"
-                onClick={resendVerification}
-              >
-                Resend verification email
-              </button>
-            </div>
           )}
 
           {news.map((announcement) => (
@@ -312,7 +298,6 @@ export default function App() {
                   user ? <Navigate to="/" replace /> : <Auth mode="login" />
                 }
               />
-              <Route path="/verify-email" element={<VerifyEmail />} />
 
               <Route
                 path="/register"
@@ -440,6 +425,7 @@ export default function App() {
                 element={
                   <div className="p-10 text-center">
                     <h1 className="text-2xl font-bold mb-2">404</h1>
+
                     <p>Page not found.</p>
                   </div>
                 }

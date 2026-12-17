@@ -48,11 +48,22 @@ export default function Practice() {
         setMsg("Verse not found")
       })
   }
-  const loadMine = () =>
-    axios
-      .get("/recordings")
-      .then((r) => setMine(r.data))
-      .catch(() => {})
+  const loadMine = async () => {
+    try {
+      const response = await axios.get("/recordings")
+
+      setMine(
+        Array.isArray(response.data)
+          ? response.data
+          : Array.isArray(response.data.recordings)
+            ? response.data.recordings
+            : [],
+      )
+    } catch (error) {
+      console.error("Failed to load recordings:", error)
+      setMine([])
+    }
+  }
   useEffect(() => {
     load()
     loadMine()

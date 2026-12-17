@@ -5,8 +5,6 @@ import {
   login,
   logout,
   getMe,
-  verifyEmail,
-  resendVerification,
   forgotPassword,
   resetPassword,
 } from "../controllers/auth.controller.js"
@@ -19,7 +17,6 @@ import {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
-  verifyEmailSchema,
 } from "../validators/auth.validator.js"
 
 import {
@@ -36,20 +33,6 @@ router.post("/login", authLimiter, validate(loginSchema), login)
 router.post("/logout", logout)
 
 router.get("/me", authenticate, getMe)
-
-router.post(
-  "/verify-email",
-  authLimiter,
-  validate(verifyEmailSchema),
-  verifyEmail,
-)
-
-router.post(
-  "/resend-verification",
-  authLimiter,
-  validate(forgotPasswordSchema),
-  resendVerification,
-)
 
 router.post(
   "/forgot",

@@ -13,6 +13,7 @@ export const getHistory = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     history,
+    last: history[0] || null,
   })
 })
 
@@ -36,7 +37,9 @@ export const addHistory = asyncHandler(async (req, res) => {
       ayah,
     },
     {
-      $set: { updatedAt: new Date() },
+      $set: {
+        updatedAt: new Date(),
+      },
       $setOnInsert: {
         user: req.user._id,
         surah,
@@ -57,7 +60,9 @@ export const addHistory = asyncHandler(async (req, res) => {
 })
 
 export const clearHistory = asyncHandler(async (req, res) => {
-  await History.deleteMany({ user: req.user._id })
+  await History.deleteMany({
+    user: req.user._id,
+  })
 
   res.json({
     success: true,

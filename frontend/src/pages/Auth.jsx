@@ -24,10 +24,7 @@ const EyeIcon = ({ off }) => (
 export default function Auth({ mode }) {
   const { setUser } = useUser()
   const navigate = useNavigate()
-
   const reg = mode === "register"
-
-  const verified = new URLSearchParams(window.location.search).get("verified")
 
   const [form, setForm] = useState({
     name: "",
@@ -37,16 +34,9 @@ export default function Auth({ mode }) {
   })
 
   const [error, setError] = useState("")
-  const [success, setSuccess] = useState(
-    verified === "1"
-      ? "Your email has been verified successfully. You can now log in."
-      : "",
-  )
-
+  const [success, setSuccess] = useState("")
   const [busy, setBusy] = useState(false)
-  const [resending, setResending] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [showResend, setShowResend] = useState(false)
 
   const updateField = (key) => (event) => {
     setForm((current) => ({
@@ -61,7 +51,6 @@ export default function Auth({ mode }) {
     setBusy(true)
     setError("")
     setSuccess("")
-    setShowResend(false)
 
     const email = form.email.trim().toLowerCase()
 
@@ -81,74 +70,29 @@ export default function Auth({ mode }) {
             },
       )
 
-      const data = response.data
+      let user = response.data?.user
 
-      if (reg) {
-        setSuccess(
-          data?.message ||
-            "Account created successfully. Please verify your email before logging in.",
+      if (!user) {
+        const meResponse = await axios.get("/auth/me")
+        user = meResponse.data?.user
+      }
+
+      if (!user) {
+        throw new Error(
+          "Authentication succeeded, but the user profile could not be loaded.",
         )
-
-        setForm((current) => ({
-          ...current,
-          password: "",
-        }))
-
-        setShowResend(true)
-        return
       }
 
-      if (!data?.user) {
-        throw new Error("Login response did not contain a user.")
-      }
-
-      setUser(data.user)
+      setUser(user)
       navigate("/", { replace: true })
-    } catch (err) {
-      const message =
-        err.response?.data?.message ||
-        err.message ||
-        "Request failed. Please try again."
-
-      setError(message)
-
-      if (
-        err.response?.status === 403 &&
-        err.response?.data?.details?.emailVerified === false
-      ) {
-        setShowResend(true)
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const resendVerification = async () => {
-    const email = form.email.trim().toLowerCase()
-
-    if (!email) {
-      setError("Please enter your email address first.")
-      return
-    }
-
-    setResending(true)
-    setError("")
-    setSuccess("")
-
-    try {
-      const response = await axios.post("/auth/resend-verification", { email })
-
-      setSuccess(
-        response.data?.message ||
-          "If an unverified account exists with that email, a new verification link has been sent.",
-      )
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Unable to resend the verification link. Please try again.",
+          err.message ||
+          "Request failed. Please try again.",
       )
     } finally {
-      setResending(false)
+      setBusy(false)
     }
   }
 
@@ -195,10 +139,7 @@ export default function Auth({ mode }) {
         type="email"
         placeholder="Email address"
         value={form.email}
-        onChange={(event) => {
-          updateField("email")(event)
-          setShowResend(false)
-        }}
+        onChange={updateField("email")}
         autoComplete="email"
         required
       />
@@ -245,22 +186,9 @@ export default function Auth({ mode }) {
         </div>
       )}
 
-      {showResend && (
-        <button
-          type="button"
-          onClick={resendVerification}
-          disabled={resending || !form.email.trim()}
-          className="w-full text-sm underline text-emerald-800 dark:text-emerald-300 disabled:opacity-50"
-        >
-          {resending
-            ? "Sending verification email..."
-            : "Resend verification email"}
-        </button>
-      )}
-
       <button
         type="submit"
-        disabled={busy || resending}
+        disabled={busy}
         className="w-full p-3 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-medium disabled:opacity-50 transition"
       >
         {busy ? "Please wait..." : reg ? "Create account" : "Login"}
